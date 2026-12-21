@@ -1,3 +1,4 @@
 *.txt
 *.json
 /day*/out/*
+/*/node_modules/*
