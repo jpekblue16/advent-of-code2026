@@ -11,7 +11,7 @@ const COLORS: string = 'roygbv';
 function createTestString(pattern: string, maxLength: number): string {
   // find number of repetitions needed to meet/exceed maxLength
   let repetitions: number = Math.ceil(maxLength / pattern.length);
-  // truncate repeated pattern to maxLength
+  // return repeated pattern
   return pattern.repeat(repetitions);
 }
 
@@ -20,6 +20,40 @@ function createTestString(pattern: string, maxLength: number): string {
 //      o??v???y, length 10 => o..v...y..
 function createRegex(baseString: string, maxLength: number): string {
   return baseString.replace('?', '.').padEnd(maxLength, '.');
+}
+
+// checks if the given pattern matches the code
+function checkPattern(pattern: string, code: string): boolean {
+  // repeat the pattern to make it at least as long as the code
+  var testString = createTestString(pattern, code.length);
+  // create the regex to see of the repeated pattern can be represented by the string
+  var regexString = createRegex(code, pattern.length);
+
+  if (testString.length != regexString.length) {
+    throw 'test string length should match regex string length';
+  }
+
+  var regex = new RegExp(regexString);
+
+  return regex.test(testString);
+}
+
+function getTestChars(char: string, colors: Set<string>): string[] {
+  return char === '?' ? Array.from(colors) : [char];
+}
+
+// perform a depth-first for a pattern that fits the string
+function getPattern(code: string, colors: Set<string>): string {
+  // start with base pattern
+  var pattern: string = '';
+
+  // create an array where each item is an array of possible values at each char position
+  // each item will have length of either 1 or number of unique colors in code
+  var searchArray: string[][] = code
+    .split('')
+    .map((v) => getTestChars(v, colors));
+
+  return pattern;
 }
 
 // return total cost to create pattern that can be repeated to match the given lines
@@ -53,7 +87,11 @@ function doPart1() {
       continue;
     }
 
-    // test patterns of increasing length against padded total string
+    // test patterns of increasing length against padded total string using depth-first search
+    var pattern = getPattern(line, colorSet);
+
+    // add length of pattern to total cost
+    totalCost += pattern.length;
   }
   console.log(totalCost);
 }
