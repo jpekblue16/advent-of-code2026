@@ -49,7 +49,7 @@ function findPatternLength(code: string): number {
   // check for each possible pattern length (up to length of the entire line)
   for (
     var patternLength: number = 1;
-    patternLength < lines.length;
+    patternLength < code.length;
     ++patternLength
   ) {
     // for each character within the first pattern length, iterate over the line in increments of patternLength
@@ -60,7 +60,7 @@ function findPatternLength(code: string): number {
 }
 
 // return total cost to create pattern that can be repeated to match the given lines
-function doPart1() {
+function doPart1(): number {
   /*
     given a line of colors mixed with wildcards (e.g. rgbrgb, r???g?), determine fewest # of chars that can be repeated to match the string
 
@@ -81,9 +81,23 @@ function doPart1() {
     // check for each possible length of repeated pattern
     totalCost += findPatternLength(line);
   }
-  console.log(totalCost);
+  return totalCost;
+}
+
+function doPart2(): number {
+  /*
+    same as part 1 except all input lines are combined into 1 single line
+  */
+  // join lines without carriage returns
+  const fullLine = lines.join('');
+
+  return findPatternLength(fullLine);
 }
 
 console.log('executing part 1');
 
-doPart1();
+console.log(doPart1());
+
+console.log('executing part 2');
+
+console.log(doPart2());
