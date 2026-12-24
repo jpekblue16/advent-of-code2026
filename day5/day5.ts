@@ -25,7 +25,7 @@ class Command {
   }
 
   // create function based on command string
-  private static createFunction(commandString: string): Function {
+  static createFunction(commandString: string): Function {
     // extract values from command string
 
     // text-only commands
@@ -96,17 +96,72 @@ function doPart1(): number {
   );
 }
 
-function getAllOutputs(commands: Command[]): Set<number> {
+// if the new result is more than 4 digits, return the old result, otherwise give the new result
+function checkDigits(newResult: number, oldResult: number): number {
+  return newResult >= 10000 ? oldResult : newResult;
+}
+
+function createCommandMap(commands: string[]): Map<string, Function> {
+  var commandMap = new Map<string, Function>();
+
+  for (var command of commands) {
+    // trim surrounding brackets
+    var trimmedCommand = command.replaceAll(/[\[\]]/g, '');
+
+    // use the Command class's create Function method to provide the command function
+    commandMap.set(trimmedCommand, Command.createFunction(trimmedCommand));
+  }
+
+  return commandMap;
+}
+
+// creates a new array of all commands with the given value
+function createNewQueueArray(
+  commands: string[],
+  value: number,
+): [string, number][] {
+  return commands.map((commandString: string) => [commandString, value]);
+}
+
+function getAllOutputs(commands: string[]): Set<number> {
   // track all result/operation combos (as a string eg "9,oct") that have a result > 10000
   // can stop computing if that number/operation combo has already been seen
-  var endpoints = new Set<string>();
+  var seen = new Set<string>();
+
+  var commandMap = createCommandMap(commands);
 
   // track all unique outputs
   var outputs = new Set<number>();
 
   // perform a breadth-first search of possible command combinations
   // if a result is within 4 digits, add the result
-  var commandQueue: Command[] = [];
+
+  // use a queue of tuples with [ commandString, currentResult ]
+  var commandQueue = createNewQueueArray(Array.from(commandMap.keys()), 0);
+
+  while (commandQueue.length > 0) {
+    // take first item from the queue
+    var [command, prevValue] = commandQueue.shift()!;
+
+    // if the command has already been executed to completion with the prevValue, skip
+    if (seen.has(`${prevValue},${command}`)) continue;
+
+    // perform the operation
+    // command is guaranteed to be a valid key
+    var newValue = checkDigits(commandMap.get(command)!(prevValue), prevValue);
+
+    // add the command, prevValue to the seen set
+    seen.add(`${prevValue},${command}`);
+    // add the newValue to the output set
+    outputs.add(newValue);
+
+    // add all unseen value+command combos to the queue
+    for (var newCommand of commandMap.keys()) {
+      if (!seen.has(`${newValue},${newCommand}`)) {
+        commandQueue.push([newCommand, newValue]);
+      }
+    }
+  }
 
   return outputs;
 }
@@ -116,12 +171,9 @@ function doPart2(): number {
         given set of commands, find sum of all possible results of pressing any buttons any number of times
         for any command, if result would be > 4 digits, ignore command
     */
-  var availableOperations: Command[] = [];
-  for (var op of commands) {
-    availableOperations.push(new Command(op));
-  }
 
-  var outputs = getAllOutputs(availableOperations);
+  // get all unique output values for the given set of commands
+  var outputs = getAllOutputs(commands);
 
   // sum all unique outputs
   return Array.from(outputs).reduce(
