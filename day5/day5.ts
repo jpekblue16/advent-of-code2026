@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 
-const TESTING: boolean = true;
+const TESTING: boolean = false;
 const fileName: string = TESTING ? 'test.txt' : 'input.txt';
 const data = fs.readFileSync(fileName, 'utf-8');
 const commands: string[] = data.split(' '); // input is only one line with commands separated by spaces
@@ -16,7 +16,7 @@ const commands: string[] = data.split(' '); // input is only one line with comma
 */
 
 class Command {
-  private readonly commandString: string;
+  readonly commandString: string;
   readonly operation: Function;
 
   constructor(commandString: string) {
@@ -49,7 +49,7 @@ class Command {
     var operands = commandString.split('->');
     if (operands.length == 2) {
       return (a: number): number =>
-        Number(a.toString().replace(operands[0], operands[1]));
+        Number(a.toString().replaceAll(operands[0], operands[1]));
     }
 
     // only other possible command is append/set
@@ -58,12 +58,17 @@ class Command {
   }
 }
 
+function digitCheck(a: number, b: number): number {
+  return a.toString().length > 4 ? b : a;
+}
+
 // get the result of executing the given commands in order
 function getResult(listOfCommands: Command[]): number {
-  return listOfCommands.reduce(
-    (result, command) => command.operation(result),
+  var result = listOfCommands.reduce(
+    (result, command) => digitCheck(command.operation(result), result),
     0,
   );
+  return result;
 }
 
 function doPart1() {
@@ -78,9 +83,15 @@ function doPart1() {
   // keep a set of all unique outputs
   var outputs: Set<number> = new Set();
 
-  // check result of every combination of up to 3 inputs and add result to set of outputs
-  var tempCommands = availableOperations.slice(0, 3);
-  outputs.add(getResult(tempCommands));
+  for (var cmd1 of availableOperations) {
+    outputs.add(getResult([cmd1]));
+    for (var cmd2 of availableOperations) {
+      outputs.add(getResult([cmd1, cmd2]));
+      for (var cmd3 of availableOperations) {
+        outputs.add(getResult([cmd1, cmd2, cmd3]));
+      }
+    }
+  }
 
   // sum all unique outputs
   return Array.from(outputs).reduce(
